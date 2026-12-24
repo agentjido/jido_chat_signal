@@ -10,12 +10,16 @@
 
 `jido_chat_signal` adapts Signal messages to `Jido.Chat.Adapter` through [`signal-cli`](https://github.com/AsamK/signal-cli).
 
+> **Maintained legacy line.** This package is the maintained adapter for Jido
+> Chat 1.x and receives fixes only. Future Signal adapter work is consolidated
+> into Jido Chat v3 in [agentjido/jido_chat](https://github.com/agentjido/jido_chat).
+
 ## Installation
 
 ```elixir
 def deps do
   [
-    {:jido_chat_signal, "~> 0.1"}
+    {:jido_chat_signal, "~> 1.0"}
   ]
 end
 ```
