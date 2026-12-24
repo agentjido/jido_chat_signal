@@ -11,21 +11,22 @@
 `jido_chat_signal` adapts Signal messages to the current Jido Chat V3 Signal,
 adapter, and polling Source contracts through `signal-cli`.
 
-## Local V3 status
+## V3 status
 
-The `release/v3` branch pins Jido Chat V3 commit `c0e1cf3` from GitHub, the
-core this migration was written against. Later Jido Chat V3 commits include
-this adapter's modules, so do not combine them with this package. It is not a
-published Hex dependency. Publication must select the released Jido Chat V3
-Hex package and repeat all package checks.
+`main` holds the Jido Chat V3 adapter. The published 1.x package is tagged
+`v1.0.0`. In dev and test, this package pins Jido Chat V3 commit `c0e1cf3`
+from GitHub; set `JIDO_CHAT_PATH` to use a local checkout instead. Later Jido
+Chat V3 commits include this adapter's modules, so do not combine them with
+this package. Publication must select the released Jido Chat V3 Hex package
+and repeat all package checks.
 
 ## Installation
 
-Until the V3 release, depend on this branch. It brings the pinned Jido Chat
-core with it.
+Until the V3 release, depend on `main` and the pinned Jido Chat core.
 
 ```elixir
-{:jido_chat_signal, github: "agentjido/jido_chat_signal", branch: "release/v3"}
+{:jido_chat_signal, github: "agentjido/jido_chat_signal", branch: "main"},
+{:jido_chat, github: "agentjido/jido_chat", ref: "c0e1cf36e3ae3ca205427f8aa992951458915425", override: true}
 ```
 
 The default JSON-RPC transport needs a `signal-cli` daemon for an account that
