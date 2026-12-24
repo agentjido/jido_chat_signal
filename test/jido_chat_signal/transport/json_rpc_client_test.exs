@@ -69,6 +69,25 @@ defmodule Jido.Chat.Signal.Transport.JsonRpcClientTest do
     assert options.receive_timeout == 2_000
   end
 
+  test "waits 1 second per receive by default, like the CLI transport" do
+    test_pid = self()
+
+    adapter = fn request ->
+      send(test_pid, {:rpc_params, Jason.decode!(request.body)["params"]})
+      {request, %{Req.Response.json(%{"result" => []}) | status: 200}}
+    end
+
+    opts = [endpoint: "http://signal.test/api/v1/rpc", req_options: [adapter: adapter]]
+
+    assert {:ok, []} = JsonRpcClient.receive_messages(opts)
+    assert_received {:rpc_params, %{"timeout" => 1}}
+
+    # nil leaves the wait to the daemon.
+    assert {:ok, []} = JsonRpcClient.receive_messages([receive_timeout_s: nil] ++ opts)
+    assert_received {:rpc_params, params}
+    refute Map.has_key?(params, "timeout")
+  end
+
   test "normalizes empty or non-envelope receive results to an empty list" do
     adapter = fn request ->
       body = Jason.decode!(request.body)

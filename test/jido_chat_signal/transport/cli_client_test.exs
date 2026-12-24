@@ -218,4 +218,21 @@ defmodule Jido.Chat.Signal.Transport.CliClientTest do
 
     assert estimated >= before
   end
+
+  test "returns both documented error shapes" do
+    failing =
+      Path.join(System.tmp_dir!(), "jido_signal_exit_#{System.unique_integer([:positive])}.sh")
+
+    File.write!(failing, "#!/bin/sh\necho 'User is not registered'\nexit 1\n")
+    File.chmod!(failing, 0o755)
+    on_exit(fn -> File.rm(failing) end)
+
+    assert {:error, {:signal_cli_error, 1, "User is not registered"}} =
+             CliClient.send_message("+15555550100", "hello", executable: failing)
+
+    assert {:error, {:signal_cli_error, :enoent}} =
+             CliClient.send_message("+15555550100", "hello",
+               executable: "/does/not/exist/signal-cli"
+             )
+  end
 end

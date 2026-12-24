@@ -90,7 +90,8 @@ defmodule Jido.Chat.Signal.Transport.JsonRpcClient do
   end
 
   defp maybe_put_receive_timeout(params, opts) do
-    case Keyword.get(opts, :receive_timeout_s, Keyword.get(opts, :timeout_s)) do
+    # Match CliClient: wait 1 second unless the caller sets a timeout or nil.
+    case Keyword.get(opts, :receive_timeout_s, Keyword.get(opts, :timeout_s, 1)) do
       nil -> params
       timeout -> Map.put(params, "timeout", normalize_number(timeout))
     end
