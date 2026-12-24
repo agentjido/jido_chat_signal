@@ -184,4 +184,38 @@ defmodule Jido.Chat.Signal.Transport.CliClientTest do
              "--ignore-attachments"
            ]
   end
+
+  test "reads the send timestamp line and flags a missing one" do
+    executable = fn script ->
+      path =
+        Path.join(System.tmp_dir!(), "jido_signal_send_#{System.unique_integer([:positive])}.sh")
+
+      File.write!(path, "#!/bin/sh\n" <> script)
+      File.chmod!(path, 0o755)
+      on_exit(fn -> File.rm(path) end)
+      path
+    end
+
+    # signal-cli prints recipient errors before the timestamp of a partial send.
+    partial =
+      executable.("""
+      echo 'Failed to send (some) messages:'
+      echo '+15555550102: Unregistered user "+15555550102"'
+      echo 1776000005000
+      """)
+
+    assert {:ok, response} =
+             CliClient.send_message("+15555550102", "hello", executable: partial)
+
+    assert response["timestamp"] == "1776000005000"
+    refute Map.has_key?(response, "timestamp_estimated")
+
+    before = System.system_time(:millisecond)
+    silent = executable.("exit 0\n")
+
+    assert {:ok, %{"timestamp" => estimated, "timestamp_estimated" => true}} =
+             CliClient.send_message("+15555550100", "hello", executable: silent)
+
+    assert estimated >= before
+  end
 end
