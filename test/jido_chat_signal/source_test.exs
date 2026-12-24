@@ -36,6 +36,22 @@ defmodule Jido.Chat.Signal.SourceTest do
   defmodule UnsupportedReceiver do
   end
 
+  defmodule OversizedReceiver do
+    def receive_messages(_account, _opts) do
+      message = fn stamp, text ->
+        %{
+          "envelope" => %{
+            "sourceNumber" => "+15555550100",
+            "timestamp" => stamp,
+            "dataMessage" => %{"timestamp" => stamp, "message" => text}
+          }
+        }
+      end
+
+      {:ok, [message.(1, "fits"), message.(2, String.duplicate("x", 300_000))]}
+    end
+  end
+
   test "reads receive batches through the shared Sensor source contract" do
     client =
       Client.new!(Adapter,
@@ -109,6 +125,10 @@ defmodule Jido.Chat.Signal.SourceTest do
              Source.read(client, nil, receiver: InvalidReceiver)
 
     assert {:error, :provider_down} = Source.read(client, nil, receiver: ErrorReceiver)
+
+    # A limit rejects the complete batch, including the message that fits.
+    assert {:error, %Jido.Chat.Errors.Contract{code: :signal_too_large}} =
+             Source.read(client, "cursor-2", receiver: OversizedReceiver)
 
     assert {:error, :receive_not_supported} =
              Source.read(client, nil, receiver: UnsupportedReceiver)

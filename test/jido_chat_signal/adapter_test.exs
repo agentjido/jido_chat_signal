@@ -106,6 +106,21 @@ defmodule Jido.Chat.Signal.AdapterTest do
     assert {:error, :invalid_file_source} =
              Operations.invoke(:send_file, client, invalid_file, [])
 
+    for source <- [
+          %{"content_base64" => 123, "filename" => "report.txt"},
+          %{"kind" => "url", "id" => "/tmp/report.txt"}
+        ] do
+      assert {:error, :invalid_file_source} =
+               Operations.invoke(
+                 :send_file,
+                 client,
+                 %{data: %{"room_id" => "+15555550100", "source" => source}},
+                 []
+               )
+    end
+
+    refute_received {:signal_send, _, _, _, _}
+
     request = %{data: %{"room_id" => "+15555550100", "text" => "hello"}}
 
     assert {:ok, %{"id" => "1776000001"}} =
@@ -153,6 +168,12 @@ defmodule Jido.Chat.Signal.AdapterTest do
     assert [%{"kind" => "image", "resource_ref" => reference}] = signal.data["media"]
     assert reference["client_id"] == client.id
     refute Jason.encode!(Codec.to_map(signal)) =~ "\"size\""
+
+    quote_without_id =
+      put_in(message(1_776_000_001, "hi"), ["envelope", "dataMessage", "quote"], %{"text" => "x"})
+
+    assert {:ok, %{signals: [signal]}} = Jido.Chat.normalize(client, quote_without_id)
+    refute Map.has_key?(signal.data, "reply_to_id")
   end
 
   test "keeps stable ordered facts and reports invalid provider items", %{client: client} do
