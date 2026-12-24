@@ -4,6 +4,14 @@ defmodule Jido.Chat.Signal.Transport.CliClient do
 
   alias Jido.Chat.Signal.AttachmentRef
 
+  @doc """
+  Sends a message with `signal-cli send`.
+
+  `"timestamp"` is the Signal message timestamp that `signal-cli` prints on its
+  own line. If the output has no such line, the result uses the local clock and
+  sets `"timestamp_estimated" => true`, because that value does not identify the
+  sent message and cannot be quoted in a reply.
+  """
   @impl true
   def send_message(target, text, opts) do
     executable =
@@ -11,12 +19,19 @@ defmodule Jido.Chat.Signal.Transport.CliClient do
 
     with {:ok, send_args} <- send_args(target, text, opts),
          {:ok, output} <- run(executable, account_args(opts) ++ send_args) do
-      {:ok,
-       %{
-         "timestamp" => timestamp_from_output(output) || System.system_time(:millisecond),
-         "target" => to_string(target),
-         "output" => output
-       }}
+      result = %{"target" => to_string(target), "output" => output}
+
+      case timestamp_from_output(output) do
+        nil ->
+          {:ok,
+           Map.merge(result, %{
+             "timestamp" => System.system_time(:millisecond),
+             "timestamp_estimated" => true
+           })}
+
+        timestamp ->
+          {:ok, Map.put(result, "timestamp", timestamp)}
+      end
     end
   end
 
@@ -168,7 +183,9 @@ defmodule Jido.Chat.Signal.Transport.CliClient do
   end
 
   defp timestamp_from_output(output) when is_binary(output) do
-    case Regex.run(~r/\b\d{10,}\b/, output) do
+    # signal-cli prints recipient errors, which contain phone numbers, before
+    # the timestamp line of a partially failed send.
+    case Regex.run(~r/^\d{10,}$/m, output) do
       [timestamp | _] -> timestamp
       _ -> nil
     end
