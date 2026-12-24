@@ -158,4 +158,40 @@ defmodule Jido.Chat.Signal.Transport.JsonRpcClientTest do
                ]
              )
   end
+
+  test "quotes replies only with a person as the author" do
+    test_pid = self()
+
+    adapter = fn request ->
+      send(test_pid, {:rpc_params, Jason.decode!(request.body)["params"]})
+      {request, %{Req.Response.json(%{"result" => %{"timestamp" => 1}}) | status: 200}}
+    end
+
+    send_reply = fn target, opts ->
+      assert {:ok, _} =
+               JsonRpcClient.send_message(
+                 target,
+                 "reply",
+                 [endpoint: "http://signal.test/api/v1/rpc", req_options: [adapter: adapter]] ++
+                   opts
+               )
+
+      assert_received {:rpc_params, params}
+      params
+    end
+
+    # signal-cli rejects a group id as a quote author, so the reply goes unquoted.
+    group = send_reply.("group:group-1", reply_to_id: "1775999999")
+    assert group["groupId"] == "group-1"
+    refute Map.has_key?(group, "quoteTimestamp")
+    refute Map.has_key?(group, "quoteAuthor")
+
+    group = send_reply.("group:group-1", reply_to_id: "1775999999", quote_author: "+15555550101")
+    assert group["quoteTimestamp"] == "1775999999"
+    assert group["quoteAuthor"] == "+15555550101"
+
+    direct = send_reply.("+15555550100", reply_to_id: "1775999999")
+    assert direct["quoteTimestamp"] == "1775999999"
+    assert direct["quoteAuthor"] == "+15555550100"
+  end
 end
