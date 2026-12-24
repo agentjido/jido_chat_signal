@@ -87,13 +87,14 @@ defmodule Jido.Chat.Signal.Normalizer do
   end
 
   defp failure(client, delivery_id, item, index) do
+    kind = provider_kind(item)
+
     data = %{
       "item_id" => item_identity(item),
       "delivery_id" => delivery_id,
-      "code" =>
-        if(provider_kind(item) == "message", do: "invalid_item", else: "unsupported_item"),
+      "code" => if(kind == "message", do: "invalid_item", else: "unsupported_item"),
       "item_index" => index,
-      "provider_kind" => provider_kind(item)
+      "provider_kind" => kind
     }
 
     signal(client, NormalizationFailed, nil, data)

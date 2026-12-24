@@ -33,7 +33,8 @@ defmodule Jido.Chat.Signal.Source do
 
     private = Keyword.merge(client.config, Keyword.drop(opts, [:receiver, :poll_interval_ms]))
 
-    with true <- function_exported?(receiver, :receive_messages, 2),
+    with true <- Code.ensure_loaded?(receiver),
+         true <- function_exported?(receiver, :receive_messages, 2),
          {:ok, messages} when is_list(messages) <-
            receiver.receive_messages(client.credentials[:account], private),
          {:ok, delivery} <- Jido.Chat.normalize(client, messages) do

@@ -21,8 +21,8 @@ defmodule Jido.Chat.Signal.Operations do
   end
 
   defp call(:send_file, client, data, account, opts) do
-    with {:ok, attachment} <- attachment(data["source"]),
-         send_opts <- Keyword.put(opts, :attachments, [attachment]) do
+    with {:ok, attachment} <- attachment(data["source"]) do
+      send_opts = Keyword.put(opts, :attachments, [attachment])
       send_message(client, data["room_id"], data["caption"] || "", data, account, send_opts)
     end
   end

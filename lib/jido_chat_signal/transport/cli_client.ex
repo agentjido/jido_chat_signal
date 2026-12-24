@@ -119,22 +119,11 @@ defmodule Jido.Chat.Signal.Transport.CliClient do
 
     message = Keyword.get(opts, :quote_message)
 
-    cond do
-      timestamp in [nil, ""] or author in [nil, ""] ->
-        []
-
-      message in [nil, ""] ->
-        ["--quote-timestamp", to_string(timestamp), "--quote-author", to_string(author)]
-
-      true ->
-        [
-          "--quote-timestamp",
-          to_string(timestamp),
-          "--quote-author",
-          to_string(author),
-          "--quote-message",
-          to_string(message)
-        ]
+    if timestamp in [nil, ""] or author in [nil, ""] do
+      []
+    else
+      ["--quote-timestamp", to_string(timestamp), "--quote-author", to_string(author)] ++
+        if(message in [nil, ""], do: [], else: ["--quote-message", to_string(message)])
     end
   end
 
@@ -154,7 +143,8 @@ defmodule Jido.Chat.Signal.Transport.CliClient do
   end
 
   defp timestamp_from_output(output) when is_binary(output) do
-    case Regex.run(~r/\b\d{10,}\b/, output) do
+    # `send` prints the timestamp on its own line. Warnings can contain phone numbers.
+    case Regex.run(~r/^\d{10,}$/m, output) do
       [timestamp | _] -> timestamp
       _ -> nil
     end
