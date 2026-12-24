@@ -1,6 +1,18 @@
 defmodule Jido.Chat.Signal.Transport.CliClient do
-  @moduledoc "One-shot `signal-cli` transport for local live tests and simple deployments."
+  @moduledoc """
+  One-shot `signal-cli` transport for local live tests and simple deployments.
+
+  Command failures return `{:error, error()}`. A command that exits with a
+  non-zero status gives `{:signal_cli_error, status, output}`. An executable that
+  cannot be started gives `{:signal_cli_error, reason}`, such as `:enoent`.
+  Match both shapes.
+  """
   @behaviour Jido.Chat.Signal.Transport
+
+  @typedoc "Error reason from running `signal-cli`."
+  @type error ::
+          {:signal_cli_error, exit_status :: non_neg_integer(), output :: String.t()}
+          | {:signal_cli_error, reason :: term()}
 
   alias Jido.Chat.Signal.AttachmentRef
 

@@ -94,6 +94,9 @@ opts: %{
 }
 ```
 
+Both transports wait 1 second for messages on each `receive` unless you set
+`receive_timeout_s`. Set it to `nil` to use the signal-cli default (3 seconds).
+
 Both polling modes emit each envelope through the bridge `sink_mfa` and let the
 runtime call `Jido.Chat.Signal.Adapter.transform_incoming/1`.
 
