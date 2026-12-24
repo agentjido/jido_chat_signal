@@ -19,6 +19,23 @@ this adapter's modules, so do not combine them with this package. It is not a
 published Hex dependency. Publication must select the released Jido Chat V3
 Hex package and repeat all package checks.
 
+## Installation
+
+Until the V3 release, depend on this branch. It brings the pinned Jido Chat
+core with it.
+
+```elixir
+{:jido_chat_signal, github: "agentjido/jido_chat_signal", branch: "release/v3"}
+```
+
+The default JSON-RPC transport needs a `signal-cli` daemon for an account that
+is already registered or linked with `signal-cli`. Start it in manual receive
+mode so the polling Source drains messages:
+
+```sh
+signal-cli -a +15555550101 daemon --http=127.0.0.1:8080 --receive-mode manual --no-receive-stdout
+```
+
 ## Client and operations
 
 Create an immutable client. Store the Signal account identity in
@@ -28,15 +45,31 @@ Create an immutable client. Store the Signal account identity in
 client = Jido.Chat.Client.new!(Jido.Chat.Signal.Adapter,
   id: "support-signal",
   credentials: %{account: System.get_env("SIGNAL_ACCOUNT")},
-  config: [
-    endpoint: System.get_env("SIGNAL_RPC_ENDPOINT"),
-    executable: System.get_env("SIGNAL_CLI_PATH") || "signal-cli"
-  ]
+  config: [endpoint: System.get_env("SIGNAL_RPC_ENDPOINT")]
 )
 
 {:ok, result} = Jido.Chat.send_text(client, "+15555550100", "Hello from Jido")
 message_id = result.data["result"]["id"]
 ```
+
+The client uses `Jido.Chat.Signal.Transport.JsonRpcClient` unless you pass
+`transport:`. To run the local `signal-cli` executable for each call instead,
+select the CLI transport. Only the CLI transport reads `:executable` and
+`:config_path`; only the JSON-RPC transport reads `:endpoint`.
+
+```elixir
+cli_client = Jido.Chat.Client.new!(Jido.Chat.Signal.Adapter,
+  id: "support-signal-cli",
+  transport: Jido.Chat.Signal.Transport.CliClient,
+  credentials: %{account: System.get_env("SIGNAL_ACCOUNT")},
+  config: [executable: System.get_env("SIGNAL_CLI_PATH") || "signal-cli"]
+)
+```
+
+A Signal quote names the original author, not the room. A Chat request carries
+no author, so a group reply with `reply_to_id` is sent without a quote. A
+direct reply quotes the other person. Direct transport calls can pass
+`quote_author:`.
 
 The current native operations are `send_message` and `send_file`. All other
 core operations are explicitly unsupported and stop before provider I/O.
@@ -47,6 +80,26 @@ core operations are explicitly unsupported and stop before provider I/O.
 Chat Sensor. It supports both the CLI and JSON-RPC transports. The Source passes
 the account as a distinct private argument and passes only client config and
 polling policy in the option list.
+
+Start it with the core Sensor. The Sensor passes `options` to the Source:
+
+```elixir
+{:ok, sensor} = Jido.Chat.Sensor.start_link(
+  client: client,
+  source: Jido.Chat.Signal.Source,
+  emit: "jido.chat.**",
+  options: [poll_interval_ms: 2_000, receive_timeout_s: 5, max_messages: 50],
+  dispatch: {:pid, target: self()}
+)
+```
+
+| Option | Where | Effect |
+| --- | --- | --- |
+| `:poll_interval_ms` | Sensor `options` only | Delay between reads, default 1,000 |
+| `:receive_timeout_s` | Sensor `options` or `Client.config` | Receive wait; the CLI transport defaults to 1 |
+| `:max_messages` | Sensor `options` or `Client.config` | Most envelopes per receive |
+| `:http_receive_timeout_ms` | Sensor `options` or `Client.config` | JSON-RPC HTTP timeout for receive |
+| `:ignore_attachments`, `:ignore_stories`, `:ignore_avatars`, `:ignore_stickers`, `:send_read_receipts` | Sensor `options` or `Client.config` | CLI receive flags |
 
 The Source normalizes complete receive batches into ordered
 `MessageReceived` and `NormalizationFailed` Signals. Its key includes the
