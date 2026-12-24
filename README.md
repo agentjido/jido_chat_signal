@@ -13,9 +13,11 @@ adapter, and polling Source contracts through `signal-cli`.
 
 ## Local V3 status
 
-The `release/v3` branch uses the sibling `../jido_chat` working tree for local
-integration. It is not a published Hex dependency. Publication must select the
-released Jido Chat V3 Hex package and repeat all package checks.
+The `release/v3` branch pins Jido Chat V3 commit `c0e1cf3` from GitHub, the
+core this migration was written against. Later Jido Chat V3 commits include
+this adapter's modules, so do not combine them with this package. It is not a
+published Hex dependency. Publication must select the released Jido Chat V3
+Hex package and repeat all package checks.
 
 ## Client and operations
 
