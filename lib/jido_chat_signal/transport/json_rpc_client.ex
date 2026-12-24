@@ -120,12 +120,13 @@ defmodule Jido.Chat.Signal.Transport.JsonRpcClient do
     timestamp = Keyword.get(opts, :quote_timestamp) || Keyword.get(opts, :reply_to_id)
 
     author =
-      Keyword.get(opts, :quote_author) || Keyword.get(opts, :reply_author) || to_string(target)
+      Keyword.get(opts, :quote_author) || Keyword.get(opts, :reply_author) ||
+        quote_author(to_string(target))
 
     message = Keyword.get(opts, :quote_message)
 
     cond do
-      timestamp in [nil, ""] ->
+      timestamp in [nil, ""] or author in [nil, ""] ->
         params
 
       message in [nil, ""] ->
@@ -140,6 +141,11 @@ defmodule Jido.Chat.Signal.Transport.JsonRpcClient do
         |> Map.put("quoteMessage", message)
     end
   end
+
+  # signal-cli rejects a group id as a quote author, so a group reply needs an
+  # explicit author or is sent without a quote, as in the CLI transport.
+  defp quote_author("group:" <> _group_id), do: nil
+  defp quote_author(target), do: target
 
   defp send_params(target, text) do
     target = to_string(target)
