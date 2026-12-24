@@ -2,6 +2,8 @@
 
 `jido_chat_signal` adapts Signal through `signal-cli`.
 
+## Rules
+
 - Do not assume an official Signal bot API exists.
 - Keep the Signal account in `Client.credentials`. Keep endpoint, executable,
   CLI config path, and receive policy in `Client.config`.
