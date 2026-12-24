@@ -41,6 +41,8 @@ defmodule Jido.Chat.Signal.MixProject do
   defp deps do
     [
       chat_dependency(),
+      # The pinned core asks for mdex ~> 0.14.2; later V3 cores take the patched 0.15 line.
+      {:mdex, "~> 0.15.0", only: [:dev, :test], override: true},
       {:req, "~> 0.5"},
       {:jason, "~> 1.4"},
       {:dotenvy, "~> 1.2"},
